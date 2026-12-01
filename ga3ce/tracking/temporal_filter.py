@@ -4,8 +4,8 @@ import numpy as np
 
 class TemporalGazeFilter:
     """
-    Exponential Moving Average (EMA) Temporal Filter to eliminate arrow jitter
-    and provide smooth, solid 3D gaze tracking.
+    Exponential Moving Average (EMA) temporal filter to reduce frame-to-frame
+    jitter in predicted 3D gaze vectors.
     """
 
     def __init__(self, alpha: float = 0.25):

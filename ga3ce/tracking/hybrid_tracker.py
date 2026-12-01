@@ -5,10 +5,10 @@ import mediapipe as mp
 
 class HybridFarCloseTracker:
     """
-    Seamless Dual-Engine Tracker for 3D Gaze:
-      - Close Range (< 1.5m): FaceMesh with Iris Tracking (delivers high-res pupil glance tracking)
-      - Long Range (> 1.5m to 5m+): Full-Body 3D Pose Detector (MediaPipe Pose), which detects whole
-        human figures across the room even when the face is small, ensuring tracking is NEVER lost!
+    Dual-mode 3D tracker combining close-range facial landmarks with long-range body pose:
+      - Close range (< 1.5 m): MediaPipe FaceMesh with iris landmarks (468, 473).
+      - Long range (>= 1.5 m): MediaPipe full-body Pose estimator for continuous tracking
+        when facial landmarks become too small.
     """
 
     def __init__(

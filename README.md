@@ -1,87 +1,77 @@
-<div align="center">
+# GA3CE Replication: Unconstrained 3D Gaze Estimation with Gaze-Aware 3D Context Encoding
 
-# 🎯 GA3CE: Unconstrained 3D Gaze Estimation with Gaze-Aware 3D Context Encoding
+Implementation and real-time extension of **GA3CE: Unconstrained 3D Gaze Estimation with Gaze-Aware 3D Context Encoding (CVPR 2025, Kawana et al.)**.
 
-### High-Fidelity CVPR 2025 Replication & Real-Time Multi-Person 3D Gaze System
-
-[![Paper](https://img.shields.io/badge/Paper-CVPR%202025-b31b1b.svg?style=for-the-badge)](https://openaccess.thecvf.com/content/CVPR2025/html/Kawana_GA3CE_Unconstrained_3D_Gaze_Estimation_with_Gaze-Aware_3D_Context_Encoding_CVPR_2025_paper.html)
-[![Project Page](https://img.shields.io/badge/Official-Project%20Page-0969da.svg?style=for-the-badge)](https://woven-visionai.github.io/ga3ce-project/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.6.0%20%2B%20CUDA%2012.4-EE4C2C.svg?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org/)
-[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.9-3776AB.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/Unit%20Tests-9%2F9%20Passing-2ea44f.svg?style=for-the-badge)](tests/)
-[![Live Demo](https://img.shields.io/badge/Webcam%20Demo-30%20FPS%20Multi--Person-8957e5.svg?style=for-the-badge)](#4-live-webcam-3d-gaze-demo)
-
-*Estimating 3D gaze direction in unconstrained environments — even at far distances, extreme head angles, and occluded eyes — by fusing 3D human pose, metric scene depth, and 3D object context in an egocentric Transformer.*
-
-</div>
-
----
+- **Paper:** [CVPR 2025 OpenAccess](https://openaccess.thecvf.com/content/CVPR2025/html/Kawana_GA3CE_Unconstrained_3D_Gaze_Estimation_with_Gaze-Aware_3D_Context_Encoding_CVPR_2025_paper.html)
+- **Official Project Page:** [woven-visionai.github.io/ga3ce-project](https://woven-visionai.github.io/ga3ce-project/)
+- **Reference Baseline:** [GAFA (Dynamic 3D Gaze from Afar)](https://github.com/kyotovision-public/dynamic-3d-gaze-from-afar)
 
 > [!IMPORTANT]
-> **Project Status & Research Transparency**
-> This repository is an active, modular replication of **GA3CE (CVPR 2025)** paired with a **real-time multi-person webcam application**.
-> - ✅ **Completed & Verified:** Multi-model perception pipeline (`MeTRAbs` + `ZoeDepth` + `MobileSAM`), pinhole 3D backprojection, cyclotorsion egocentric normalization ($R_{\text{cyclo}}$), exact paper-spec $D^3$ Fourier encoding, Gaze-Biased Transformer, inverse 3D gaze reconstruction ($g = R_{\text{cyclo}}^T g' + v$), 3D ray rendering, 9/9 unit tests, and a real-time 30 FPS multi-person webcam demo.
-> - 🔬 **Pending Academic Training:** The GA3CE Transformer weights in this repo are initialized for architectural verification and inference; full 20-epoch training and MAE evaluation on the 882K-frame GAFA / 72K-frame GFIE benchmarks are documented in [Further Improvements](#-further-improvements--roadmap).
+> **Implementation Scope & Status**
+> - **Implemented and Verified:** Multi-model perception pipeline (`MeTRAbs`, `ZoeDepth`, `MobileSAM`), pinhole 3D backprojection, cyclotorsion egocentric normalization ($R_{\text{cyclo}}$), paper-specified $D^3$ positional encoding, Gaze-Biased Transformer, inverse camera-space gaze reconstruction ($g = R_{\text{cyclo}}^T g' + v$), 3D-to-2D ray rendering, 9 unit tests, and a real-time multi-person webcam demo.
+> - **Not Yet Completed:** Full 20-epoch training and quantitative Mean Angular Error (MAE) benchmarking on the GAFA (882K frames) and GFIE (72K frames) datasets. The transformer weights in this repository are currently untrained/initialized for architectural validation and inference testing.
 
 ---
 
-## 📑 Table of Contents
+## Table of Contents
 
-- [1. Why GA3CE? (Problem & Core Insight)](#-1-why-ga3ce-problem--core-insight)
-- [2. Basic Flow & Detailed System Architecture](#-2-basic-flow--detailed-system-architecture)
-- [3. What We Built & Mathematical Methodology](#-3-what-we-built--mathematical-methodology)
-- [4. Live Webcam 3D Gaze Demo](#-4-live-webcam-3d-gaze-demo)
-- [5. Multi-Environment Setup](#-5-multi-environment-setup)
-- [6. How to Run (Step-by-Step Guide)](#-6-how-to-run-step-by-step-guide)
-- [7. Repository Structure & Module Inventory](#-7-repository-structure--module-inventory)
-- [8. Benchmarks & Baseline Reference](#-8-benchmarks--baseline-reference)
-- [9. Real-World Use Cases](#-9-real-world-use-cases)
-- [10. Further Improvements & Roadmap](#-10-further-improvements--roadmap)
-
----
-
-## 🧠 1. Why GA3CE? (Problem & Core Insight)
-
-Traditional appearance-based gaze trackers require high-resolution, frontal facial crops where pupils and iris reflections are clearly visible. They break down immediately when:
-1. **Subjects are far from the camera** (eye regions shrink to a few blurry pixels).
-2. **Head angles are extreme** (profile views, looking over the shoulder, downward glances, or backward-facing postures).
-3. **Eyes are occluded** (glasses glare, hats, motion blur, or low light).
-
-**GA3CE solves this using two complementary physical cues:**
-- **Full-Body 3D Biomechanics:** Shoulder tilt, torso twist, and skull geometry strongly constrain where a person can look even when the face is barely visible.
-- **3D Surrounding Object Context:** People rarely stare into empty space — they look at surrounding 3D objects (screens, furniture, people, doors). Knowing where objects sit in 3D space relative to the subject's head allows cross-attention with a **gaze-cone bias** to refine the final 3D gaze ray.
+1. [Overview and Motivation](#1-overview-and-motivation)
+2. [Project Flow and Architecture](#2-project-flow-and-architecture)
+3. [Methodology and Mathematical Formulation](#3-methodology-and-mathematical-formulation)
+4. [Real-Time Webcam Demo](#4-real-time-webcam-demo)
+5. [Environment Setup](#5-environment-setup)
+6. [Usage and Execution Guide](#6-usage-and-execution-guide)
+7. [Repository Structure](#7-repository-structure)
+8. [Benchmarks and Baseline Comparison](#8-benchmarks-and-baseline-comparison)
+9. [Use Cases](#9-use-cases)
+10. [Limitations and Further Improvements](#10-limitations-and-further-improvements)
 
 ---
 
-## 🔄 2. Basic Flow & Detailed System Architecture
+## 1. Overview and Motivation
 
-### Basic High-Level Flow
+Standard appearance-based gaze estimation models rely on high-resolution, near-frontal eye crops. Their accuracy degrades rapidly when:
+
+- **Subjects are far from the camera**, reducing eye regions to a few pixels.
+- **Head orientation is unconstrained**, including profile views, downward tilts, and backward-facing postures.
+- **Facial features are occluded** by glasses, motion blur, or lighting conditions.
+
+GA3CE addresses these cases by combining **3D human body pose** with **3D scene object geometry** inside an egocentric coordinate system:
+
+1. **3D Body and Head Structure:** Upper-body posture, shoulder orientation, and cranial keypoints constrain viewing direction even when pupils are not visible.
+2. **3D Scene Context:** Surrounding objects act as candidate gaze targets. Projecting segmented image regions into 3D space relative to the subject lets the transformer attend to context objects aligned with the coarse viewing cone.
+
+---
+
+## 2. Project Flow and Architecture
+
+### Basic Pipeline Flow
 
 ```mermaid
 flowchart LR
-    A["📷 RGB Frame / Image"] --> B["🧍 3D Pose + 🌊 Depth + 🎯 Masks"]
-    B --> C["📐 3D Backprojection &<br/>Cyclotorsion Normalization"]
-    C --> D["〰️ D³ Fourier<br/>Positional Encoding"]
-    D --> E["🤖 Gaze-Biased<br/>Transformer"]
-    E --> F["🧭 3D Gaze Vector (g)<br/>& Live Ray Overlay"]
+    A["RGB Image / Frame"] --> B["Perception<br/>MeTRAbs + ZoeDepth + MobileSAM"]
+    B --> C["3D Backprojection &<br/>Cyclotorsion Normalization"]
+    C --> D["D³ Positional<br/>Encoding"]
+    D --> E["Gaze-Biased<br/>Transformer"]
+    E --> F["3D Gaze Vector (g) &<br/>2D Ray Projection"]
 
     style A fill:#1f6feb,stroke:#58a6ff,color:#ffffff
-    style B fill:#6e40c9,stroke:#a371f7,color:#ffffff
+    style B fill:#444d56,stroke:#8b949e,color:#ffffff
     style C fill:#0e8a16,stroke:#3fb950,color:#ffffff
-    style D fill:#d97706,stroke:#f59e0b,color:#ffffff
+    style D fill:#9a6700,stroke:#d29922,color:#ffffff
     style E fill:#b60205,stroke:#f85149,color:#ffffff
     style F fill:#0969da,stroke:#79c0ff,color:#ffffff
 ```
 
-### Detailed End-to-End Architecture & Tensor Flow
+### Detailed System Architecture
 
 ```mermaid
 flowchart TD
-    subgraph IN["Stage 1: Multi-Modal Perception"]
-        IMG["Input RGB Image (W x H)"]
-        P1["MeTRAbs (smpl+head_30)<br/>3D Pose: (N_subj, 30, 3) & 2D Pose"]
-        P2["ZoeDepth (Metric)<br/>Depth Map D: (H, W)"]
-        P3["MobileSAM (Segment Everything)<br/>Instance Masks M_i: (N_obj, H, W)"]
+    subgraph IN["Stage 1: Perception"]
+        IMG["RGB Image (W x H)"]
+        P1["MeTRAbs (smpl+head_30)<br/>poses3d: (N, 30, 3), poses2d: (N, 30, 2)"]
+        P2["ZoeDepth<br/>Depth Map D: (H, W)"]
+        P3["MobileSAM<br/>Masks M_i: (N_obj, H, W)"]
 
         IMG --> P1
         IMG --> P2
@@ -89,16 +79,16 @@ flowchart TD
     end
 
     subgraph GEO["Stage 2: 3D Geometry & Egocentric Alignment"]
-        BP["Pinhole 3D Backprojection<br/>P_cam = [(u-cx)Z/fx, (v-cy)Z/fy, Z]"]
-        HEAD["Head Center t_pose (joints 24-29)<br/>Scale s = 1 / ||P_24 - P_28||"]
-        CYCLO["Cyclotorsion Rotation R_cyclo in SO(3)<br/>Aligns view vector v -> [0, 0, 1] with zero roll"]
+        BP["Pinhole Backprojection<br/>P_cam = [(u-cx)Z/fx, (v-cy)Z/fy, Z]"]
+        HEAD["Head Origin t_pose (joints 24-29)<br/>Scale s = 1 / ||P_24 - P_28||"]
+        CYCLO["Cyclotorsion Matrix R_cyclo in SO(3)<br/>Aligns view vector v to +Z axis"]
 
         P2 --> BP
         P3 --> BP
         P1 --> HEAD
         HEAD --> CYCLO
 
-        P_OBJ["Subject-Relative Objects<br/>P'_obj = s * R_cyclo * (P_cam - t_pose)"]
+        P_OBJ["Relative 3D Objects<br/>P'_obj = s * R_cyclo * (P_cam - t_pose)"]
         P_POSE["Normalized Pose (15 joints)<br/>P'_pose = s * R_cyclo * (P_pose - t_pose)"]
 
         BP --> P_OBJ
@@ -107,7 +97,7 @@ flowchart TD
         CYCLO --> P_POSE
     end
 
-    subgraph ENC["Stage 3: D³ Fourier Positional Encoding"]
+    subgraph ENC["Stage 3: D³ Positional Encoding"]
         D3_OBJ["D³ Object Encoding<br/>dir(128D) + dist(128D) -> (B, N_obj, 256)"]
         D3_POSE["D³ Pose Encoding<br/>15 joints x [dir(6D) + dist(4D)] = 150D"]
         VIEW_ENC["View Prior Encoding<br/>gamma_view(v') -> 106D"]
@@ -120,10 +110,10 @@ flowchart TD
         VIEW_ENC --> SUBJ_TOK
     end
 
-    subgraph TRANS["Stage 4: Gaze-Aware 3D Transformer"]
-        ENC_L["Object Encoder (3 Layers, 2 Heads, FFN 512)<br/>Self-Attention over E_object"]
-        BIAS["Gaze-Cone Attention Bias<br/>B_i = cos(v, P'_obj,i)"]
-        DEC_L["Gaze Decoder (3 Layers, 2 Heads, FFN 512)<br/>Cross-Attention: Q=E_subject, K/V=F_object"]
+    subgraph TRANS["Stage 4: Gaze-Biased Transformer"]
+        ENC_L["Object Encoder (3 layers, 2 heads, FFN 512)<br/>Self-attention over E_object"]
+        BIAS["Gaze-Cone Bias<br/>B_i = cos(v, P'_obj,i)"]
+        DEC_L["Gaze Decoder (3 layers, 2 heads, FFN 512)<br/>Cross-attention: Q=E_subject, K/V=F_object"]
         MLP["Residual Gaze Head<br/>MLP(256 -> 512 -> ReLU -> 3)"]
 
         D3_OBJ --> ENC_L
@@ -131,12 +121,12 @@ flowchart TD
         SUBJ_TOK --> DEC_L
         BIAS --> DEC_L
         DEC_L --> MLP
-        MLP --> G_EGO["Residual Egocentric Gaze g' in R^3"]
+        MLP --> G_EGO["Egocentric Residual Gaze g' in R^3"]
     end
 
-    subgraph OUT["Stage 5: Camera-Space Reconstruction & Rendering"]
-        INV["Inverse Cyclotorsion Transform<br/>g = R_cyclo^T * g' + v;  g = g / ||g||"]
-        PROJ["3D-to-2D Pinhole Projection<br/>P_end = t_head + alpha * g -> (u_end, v_end)"]
+    subgraph OUT["Stage 5: Reconstruction & Rendering"]
+        INV["Inverse Rotation<br/>g = R_cyclo^T * g' + v;  g = g / ||g||"]
+        PROJ["Pinhole Ray Projection<br/>P_end = t_head + alpha * g -> (u_end, v_end)"]
 
         G_EGO --> INV
         CYCLO --> INV
@@ -146,152 +136,162 @@ flowchart TD
 
 ---
 
-## 🛠 3. What We Built & Mathematical Methodology
+## 3. Methodology and Mathematical Formulation
 
-### Pretrained Backbones vs. Custom Engineered Modules
+### Component Attribution
 
-> [!NOTE]
-> Following the official GA3CE paper (Section 3.1 & 3.4), heavy perception backbones (`MeTRAbs`, `MobileSAM`, `ZoeDepth`, and `f_view`) are kept frozen while all 3D geometry, coordinate transformations, $D^3$ encoding, transformer fusion, and live tracking modules are implemented directly in this repository.
+Following Section 3.1 and Section 3.4 of the paper, pretrained perception models are kept frozen while all geometry transformations, positional encodings, transformer layers, and tracking logic are implemented in this repository.
 
-| Layer / Component | Type | Origin / Role | Implementation File |
+| Component | Source | Role | File(s) |
 |---|---|---|---|
-| **3D Human Pose (`MeTRAbs`)** | Frozen Pretrained | `smpl+head_30` 3D & 2D keypoints (`https://bit.ly/metrabs_l`) | [`scripts/run_metrabs.py`](scripts/run_metrabs.py) |
-| **Metric Depth (`ZoeDepth`)** | Frozen Pretrained | Dense monocular depth map $D \in \mathbb{R}^{H \times W}$ | [`preprocessing/depth/run_zoedepth.py`](preprocessing/depth/run_zoedepth.py) |
-| **Scene Segmentation (`MobileSAM`)** | Frozen Pretrained | Single-shot candidate region masks (`mobile_sam.pt`) | [`scripts/run_object_segmentation.py`](scripts/run_object_segmentation.py) |
-| **View Direction Prior ($f_{\text{view}}$)** | Pretrained / Geometric | GAFA `HBNet` weights + anatomical 3D skull normal estimator | [`ga3ce/models/view_estimator.py`](ga3ce/models/view_estimator.py), [`ga3ce/models/robust_view_estimator.py`](ga3ce/models/robust_view_estimator.py) |
-| **3D Backprojection & Context** | **Custom Built** | Pinhole projection $(u,v,z) \to (X,Y,Z)$ & subject-relative alignment | [`preprocessing/backprojection/depth_backprojection.py`](preprocessing/backprojection/depth_backprojection.py), [`scripts/build_3d_context.py`](scripts/build_3d_context.py) |
-| **Pose & Cyclotorsion Normalization** | **Custom Built** | Head centering, reciprocal head-width scaling, roll-free $R_{\text{cyclo}}$ | [`preprocessing/pose/pose_normalization.py`](preprocessing/pose/pose_normalization.py) |
-| **Exact $D^3$ Positional Encoding** | **Custom Built** | Direction-Distance-Decomposed Fourier bands matching CVPR 2025 specs | [`ga3ce/positional_encoding/exact_d3_encoding.py`](ga3ce/positional_encoding/exact_d3_encoding.py), [`ga3ce/features/feature_builder.py`](ga3ce/features/feature_builder.py) |
-| **GA3CE Transformer & Gaze Recovery** | **Custom Built** | 3-layer encoder/decoder, cosine gaze-cone bias, $g = R_{\text{cyclo}}^T g' + v$ | [`ga3ce/transformer/gaze_transformer.py`](ga3ce/transformer/gaze_transformer.py), [`ga3ce/models/ga3ce_model.py`](ga3ce/models/ga3ce_model.py) |
-| **3D Ray Renderer & Live Tracker** | **Custom Built** | 3D-to-2D arrow projection, hybrid far/close + iris tracking, EMA filter | [`ga3ce/visualization/gaze_renderer.py`](ga3ce/visualization/gaze_renderer.py), [`scripts/demo_webcam_ga3ce.py`](scripts/demo_webcam_ga3ce.py) |
+| **3D Human Pose** | Pretrained `MeTRAbs` (`smpl+head_30`) | Extracts 30 3D/2D joints and bounding boxes | [`scripts/run_metrabs.py`](scripts/run_metrabs.py) |
+| **Monocular Depth** | Pretrained `ZoeDepth` | Estimates dense depth map $D \in \mathbb{R}^{H \times W}$ | [`preprocessing/depth/run_zoedepth.py`](preprocessing/depth/run_zoedepth.py) |
+| **Object Segmentation** | Pretrained `MobileSAM` | Generates candidate region masks (`mobile_sam.pt`) | [`scripts/run_object_segmentation.py`](scripts/run_object_segmentation.py) |
+| **View Prior ($f_{\text{view}}$)** | Pretrained `GAFA` / 3D skull normal | Computes initial coarse direction $v \in \mathbb{S}^2$ | [`ga3ce/models/view_estimator.py`](ga3ce/models/view_estimator.py), [`ga3ce/models/robust_view_estimator.py`](ga3ce/models/robust_view_estimator.py) |
+| **3D Backprojection** | Custom | Pinhole projection and subject-relative object alignment | [`preprocessing/backprojection/depth_backprojection.py`](preprocessing/backprojection/depth_backprojection.py), [`scripts/build_3d_context.py`](scripts/build_3d_context.py) |
+| **Pose Normalization** | Custom | Joint selection (15 joints), scaling, and cyclotorsion matrix | [`preprocessing/pose/pose_normalization.py`](preprocessing/pose/pose_normalization.py) |
+| **$D^3$ Encoding** | Custom | Direction/distance Fourier decomposition and token assembly | [`ga3ce/positional_encoding/exact_d3_encoding.py`](ga3ce/positional_encoding/exact_d3_encoding.py), [`ga3ce/features/feature_builder.py`](ga3ce/features/feature_builder.py) |
+| **GA3CE Transformer** | Custom | 3-layer encoder/decoder, gaze-cone bias, and gaze reconstruction | [`ga3ce/transformer/gaze_transformer.py`](ga3ce/transformer/gaze_transformer.py), [`ga3ce/models/ga3ce_model.py`](ga3ce/models/ga3ce_model.py) |
+| **Visualization & Live Tracking** | Custom | 3D-to-2D arrow projection, hybrid tracker, EMA temporal filter | [`ga3ce/visualization/gaze_renderer.py`](ga3ce/visualization/gaze_renderer.py), [`scripts/demo_webcam_ga3ce.py`](scripts/demo_webcam_ga3ce.py) |
 
----
+### Key Equations Implemented
 
-### Core Mathematical Formulations Implemented
+1. **Pinhole Camera Backprojection:**
+   Given representative mask pixel $(u, v)$ (median mask location), median valid depth $Z$, and intrinsics $K$:
+   $$X = \frac{(u - c_x) \cdot Z}{f_x}, \quad Y = \frac{(v - c_y) \cdot Z}{f_y}, \quad Z = \text{median}(D[M_i])$$
 
-1. **Pinhole 3D Backprojection:**
-   $$X = \frac{(u - c_x) \cdot Z}{f_x}, \quad Y = \frac{(v - c_y) \cdot Z}{f_y}, \quad Z = \text{median\_depth}(M_i)$$
+2. **Cyclotorsion Rotation ($R_{\text{cyclo}}$):**
+   Rotates the coordinate frame to align view vector $v = [v_x, v_y, v_z]^T$ with $[0, 0, 1]^T$ while keeping $Z$-axis roll $\psi = 0$ (Supplementary Section A.4):
+   $$\phi = \text{atan2}(-v_x, v_z), \quad \theta = \text{atan2}(v_y, v_z \cos\phi - v_x \sin\phi), \quad R_{\text{cyclo}} = R_x(\theta) R_y(\phi)$$
 
-2. **Analytical Cyclotorsion Rotation ($R_{\text{cyclo}}$):**
-   Aligns view direction $v = [v_x, v_y, v_z]^T$ to $+Z$ without introducing artificial $Z$-axis roll ($\psi = 0$):
-   $$\phi = \text{atan2}(-v_x, v_z), \quad \theta = \text{atan2}(v_y, v_z\cos\phi - v_x\sin\phi), \quad R_{\text{cyclo}} = R_x(\theta) R_y(\phi)$$
+3. **Subject-Centric Normalization:**
+   Using head keypoints $\{24, \dots, 29\}$ for $t_{\text{pose}}$ and head width $\|P_{24} - P_{28}\|$ for scale $s$:
+   $$P'_{\text{pose}} = s \cdot R_{\text{cyclo}}(P_{\text{pose}} - t_{\text{pose}}), \quad P'_{\text{object}} = s \cdot R_{\text{cyclo}}(P_{\text{obj}}^{\text{cam}} - t_{\text{pose}})$$
 
-3. **Egocentric Context Transformation:**
-   $$t_{\text{pose}} = \frac{1}{6}\sum_{k=24}^{29} P_k, \quad s = \frac{1}{\|P_{24} - P_{28}\|}, \quad P'_{\text{pose}} = s R_{\text{cyclo}}(P_{\text{pose}} - t_{\text{pose}}), \quad P'_{\text{obj}} = s R_{\text{cyclo}}(P_{\text{obj}}^{\text{cam}} - t_{\text{pose}})$$
-
-4. **$D^3$ (Direction-Distance-Decomposed) Encoding (Supp. B.1 Specs):**
+4. **$D^3$ Positional Encoding (Supplementary Section B.1):**
    $$\tilde{\gamma}(p) = \gamma_{\text{dir}}\left(\frac{p}{\|p\|}\right) \oplus \gamma_{\text{dist}}(\|p\|)$$
-   - **Pose:** $C_{\text{dir}} = 6 + C_{\text{dist}} = 4 \implies 10\text{D/joint} \times 15\text{ joints} = 150\text{D}$
-   - **View Prior:** $C_{\text{gaze}} = 106\text{D} \implies E_{\text{subject}} = E_{\text{view}} \oplus E_{\text{pose}} \in \mathbb{R}^{256}$
-   - **Objects:** $C_{\text{dir}} = 128 + C_{\text{dist}} = 128 \implies E_{\text{object}} \in \mathbb{R}^{N_{\text{obj}} \times 256}$
+   - **Pose ($P'_{\text{pose}}$):** $C_{\text{dir}} = 6, C_{\text{dist}} = 4 \implies 10\text{D per joint} \times 15\text{ joints} = 150\text{D}$
+   - **View Prior ($v'$):** $C_{\text{gaze}} = 106\text{D} \implies E_{\text{subject}} = E_{\text{view}} \oplus E_{\text{pose}} \in \mathbb{R}^{256}$
+   - **Objects ($P'_{\text{object}}$):** $C_{\text{dir}} = 128, C_{\text{dist}} = 128 \implies E_{\text{object}} \in \mathbb{R}^{N_{\text{obj}} \times 256}$
 
 5. **Gaze-Cone Cross-Attention & Camera-Space Recovery:**
-   $$B_i = \frac{v \cdot p'_i}{\|v\|\|p'_i\|}, \quad \text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}} + B\right)V, \quad g = \frac{R_{\text{cyclo}}^T g' + v}{\|R_{\text{cyclo}}^T g' + v\|}$$
+   $$B_i = \frac{v \cdot p'_i}{\|v\|\|p'_i\|}, \quad \text{Attention}(Q, K, V) = \text{softmax}\left(\frac{Q K^T}{\sqrt{d_k}} + B\right) V, \quad g = \frac{R_{\text{cyclo}}^T g' + v}{\|R_{\text{cyclo}}^T g' + v\|}$$
 
-*For full derivations, see [`docs/PIPELINE_AND_MATH.md`](docs/PIPELINE_AND_MATH.md).*
+Full mathematical details are documented in [`docs/PIPELINE_AND_MATH.md`](docs/PIPELINE_AND_MATH.md).
 
 ---
 
-## 🎥 4. Live Webcam 3D Gaze Demo
+## 4. Real-Time Webcam Demo
 
-Beyond the static paper pipeline, this project includes a **real-time interactive webcam demo** ([`scripts/demo_webcam_ga3ce.py`](scripts/demo_webcam_ga3ce.py)) accelerated on CUDA:
+The live demo in [`scripts/demo_webcam_ga3ce.py`](scripts/demo_webcam_ga3ce.py) adapts the pipeline for interactive webcam inference on CUDA:
 
-| Feature | Implementation | Benefit |
+| Module | Behavior | Purpose |
 |---|---|---|
-| **Hybrid Far / Close Tracking** | [`HybridFarCloseTracker`](ga3ce/tracking/hybrid_tracker.py) | Seamlessly switches from close-range `FaceMesh` (iris tracking) to long-range full-body `MediaPipe Pose` beyond `1.5m` so tracking never drops across the room. |
-| **Sideways Eyeball Glance** | Iris Landmarks `468` & `473` | Detects pupil shift relative to eye corners (`33/133`, `263/362`) so the 3D gaze ray turns even when your head stays still. |
-| **Multi-Person Tracking** | Up to 4 subjects simultaneously | Renders color-coded bounding boxes and 3D gaze rays (Green, Cyan, Orange, Magenta) for multiple people in frame. |
-| **Anti-Jitter Smoothing** | [`TemporalGazeFilter`](ga3ce/tracking/temporal_filter.py) (EMA $\alpha = 0.35$) | Eliminates frame-to-frame micro-flicker for a rock-solid 3D gaze ray. |
-| **Live Metric Distance Badge** | Inter-ocular / shoulder pinhole scaling | Displays real-time camera distance (`P1 | Dist: 0.72m`, `2.15m`, etc.) above each subject's bounding box. |
+| [`HybridFarCloseTracker`](ga3ce/tracking/hybrid_tracker.py) | Runs `MediaPipe FaceMesh` at close range (`< 1.5 m`) and falls back to full-body `MediaPipe Pose` at long range (`>= 1.5 m`) | Maintains tracking both at a desk and across a room |
+| Iris Offset Estimation | Uses refined iris landmarks (`468`, `473`) relative to eye corners (`33/133`, `263/362`) | Captures sideways eye glances when the head stays stationary |
+| Multi-Person Support | Tracks up to 4 subjects per frame with distinct overlay colors | Supports multi-user scenes in real time |
+| [`TemporalGazeFilter`](ga3ce/tracking/temporal_filter.py) | Exponential Moving Average ($\alpha = 0.35$) on output unit vectors | Reduces frame-to-frame prediction jitter |
+| [`gaze_renderer.py`](ga3ce/visualization/gaze_renderer.py) | Projects 3D gaze rays and prints metric depth (`Dist: X.XXm`) above each bounding box | Visualizes 3D direction and distance in real time |
+
+> [!NOTE]
+> Because running `MobileSAM` and `ZoeDepth` per frame would drop webcam throughput well below real time, the live demo currently supplies synthetic radial 3D anchor points to the transformer rather than live segmented scene objects.
 
 ---
 
-## ⚙️ 5. Multi-Environment Setup
+## 5. Environment Setup
 
-Because `MeTRAbs` (TensorFlow 2.12), `ZoeDepth` (PyTorch 1.13.1), and the main `GA3CE` pipeline (PyTorch 2.6.0 + CUDA 12.4) require incompatible deep learning stack versions, they are cleanly isolated into three Conda environments:
+The perception backbones require incompatible TensorFlow and PyTorch versions, so the project isolates dependencies across three Conda environments defined in `environment/`:
 
-| Environment | Conda File | Python | Core Frameworks | Used For |
+| Environment | Spec File | Python | Key Dependencies | Purpose |
 |---|---|---|---|---|
-| **`ga3ce`** *(Main)* | [`environment/main.yml`](environment/main.yml) | `3.10` | PyTorch `2.6.0` + CUDA `12.4`, OpenCV, NumPy, SciPy, MobileSAM, MediaPipe | 3D backprojection, $D^3$ encoding, GA3CE Transformer, visualization, tests, webcam demo |
-| **`ga3ce_metrabs`** | [`environment/metrabs.yml`](environment/metrabs.yml) | `3.9` | TensorFlow `2.12.0`, TensorFlow Hub, TF-Addons, TF-Graphics | Running `MeTRAbs` (`smpl+head_30`) 3D pose extraction |
-| **`zoedepth`** | [`environment/zoedepth.yml`](environment/zoedepth.yml) | `3.9` | PyTorch `1.13.1`, torchvision `0.14.1`, CUDA `11.7` | Running `ZoeDepth` monocular metric depth estimation |
+| `ga3ce` | [`environment/main.yml`](environment/main.yml) | `3.10` | PyTorch `2.6.0` + CUDA `12.4`, OpenCV, NumPy, SciPy | Core GA3CE pipeline, $D^3$, transformer, visualization, tests, webcam demo |
+| `ga3ce_metrabs` | [`environment/metrabs.yml`](environment/metrabs.yml) | `3.9` | TensorFlow `2.12.0`, TF Hub, TF-Addons, TF-Graphics | Offline `MeTRAbs` 3D pose extraction |
+| `zoedepth` | [`environment/zoedepth.yml`](environment/zoedepth.yml) | `3.9` | PyTorch `1.13.1`, torchvision `0.14.1`, CUDA `11.7` | Offline `ZoeDepth` depth map generation |
 
 <details>
-<summary><b>📦 Click to expand installation commands for all environments</b></summary>
+<summary><b>Installation Commands</b></summary>
 
 ```powershell
-# 1. Clone the repository
+# Clone repository
 git clone https://github.com/jay7205/GA3CE-replication.git
 cd GA3CE-replication
 
-# 2. Create the main GA3CE environment
+# Create primary environment
 conda env create -f environment/main.yml
 conda activate ga3ce
 pip install mediapipe timm efficientnet-pytorch pypdf
 
-# 3. (Optional - for offline multi-model perception regeneration)
+# Optional: create perception-only environments
 conda env create -f environment/metrabs.yml
 conda env create -f environment/zoedepth.yml
 ```
 
 > [!TIP]
-> Pretrained weights (`MobileSAM/weights/mobile_sam.pt`, ZoeDepth weights, and sibling GAFA weights `../dynamic-3d-gaze-from-afar/models/weights/gazenet_GAFA.pth`) are excluded from Git via `.gitignore` and must be placed locally if re-running raw perception scripts.
+> Pretrained checkpoints and external dependency repos (`metrabs/`, `MobileSAM/`, `zoedepth/`, `*.pt`, `*.pth`, `*.ckpt`) are ignored by `.gitignore` and must be placed locally if you re-run raw perception stages. The GAFA appearance prior expects `../dynamic-3d-gaze-from-afar/models/weights/gazenet_GAFA.pth` when using [`view_estimator.py`](ga3ce/models/view_estimator.py).
 
 </details>
 
 ---
 
-## 🚀 6. How to Run (Step-by-Step Guide)
+## 6. Usage and Execution Guide
 
-### Option A: Launch the Live 3D Gaze Webcam Demo
+### 1. Live Webcam 3D Gaze Demo
+
 ```powershell
 conda activate ga3ce
 python scripts/demo_webcam_ga3ce.py
 ```
-- Press **`q`** inside the OpenCV window to quit cleanly.
-- **Recommended test posture:** Good front lighting (avoid bright windows directly behind you), sit at desk (`0.5m–1.0m`) to test eyeball iris tracking, then stand and walk back (`1.5m–3.0m+`) to test long-range full-body tracking.
 
-### Option B: Run the Full Single-Frame Pipeline & Visualization
+- Press **`q`** in the OpenCV window to exit.
+- **Operating tips:** Use front-facing lighting (avoid bright windows directly behind you). Close-range desk distances (`0.5 m - 1.0 m`) use iris + facial tracking; standing distances (`1.5 m - 3.5 m`) automatically switch to full-body tracking.
+
+### 2. Single-Frame End-to-End Pipeline
+
+Run from the `(ga3ce)` environment using cached perception files in `data/intermediate/`:
+
 ```powershell
 conda activate ga3ce
 
-# 1. Backproject object masks & align 3D coordinates relative to subjects
+# 1. Backproject object masks and transform into subject-relative 3D space
 python scripts/build_3d_context.py
 
-# 2. Validate shapes, finiteness, and intermediate integration artifacts
+# 2. Validate shapes, finiteness, and intermediate consistency
 python scripts/validate_single_frame.py
 
-# 3. Build D3 object (256D) and subject (256D) tokens
+# 3. Generate D3 object (256D) and subject (256D) features
 python scripts/prepare_features.py
 
-# 4. Run full GA3CE inference + inverse cyclotorsion gaze recovery
+# 4. Run GA3CE forward pass and reconstruct camera-space 3D gaze vectors
 python scripts/run_inference_single_frame.py
 
-# 5. Project 3D gaze rays onto the image and save visualization
+# 5. Project 3D gaze arrows onto the image and save output
 python scripts/visualize_gaze_prediction.py
 ```
-- Visual output saved to: `outputs/gaze_prediction_visualization.jpg`
-- Inspect any saved `.npz` file cleanly in your terminal:
-  ```powershell
-  python scripts/inspect_npz.py data/intermediate/single_frame_predictions.npz
-  ```
 
-### Option C: Regenerate Raw Perception Outputs (Optional)
+Output image is saved to `outputs/gaze_prediction_visualization.jpg`. To inspect any `.npz` intermediate artifact in the terminal:
+
 ```powershell
-# MeTRAbs pose extraction (requires ga3ce_metrabs env)
+python scripts/inspect_npz.py data/intermediate/single_frame_predictions.npz
+```
+
+### 3. Regenerating Raw Perception Outputs (Optional)
+
+```powershell
+# Pose extraction (ga3ce_metrabs environment)
 conda activate ga3ce_metrabs
 python scripts/run_metrabs.py
 
-# ZoeDepth metric depth estimation (requires zoedepth env)
+# Depth estimation (zoedepth environment)
 conda activate zoedepth
 python preprocessing/depth/run_zoedepth.py
 
-# MobileSAM region segmentation (requires ga3ce env)
+# Object region segmentation (ga3ce environment)
 conda activate ga3ce
 python scripts/run_object_segmentation.py
 ```
 
-### Option D: Run the Automated Unit Test Suite
+### 4. Automated Unit Tests
+
 ```powershell
 conda activate ga3ce
 python tests/test_backprojection.py
@@ -304,115 +304,114 @@ python tests/test_full_forward_pipeline.py
 python tests/test_view_estimator.py
 python tests/test_gaze_renderer.py
 ```
-*All 9 unit test suites pass with exit code `0`.*
 
 ---
 
-## 📂 7. Repository Structure & Module Inventory
+## 7. Repository Structure
 
 ```text
 GA3CE-replication/
 ├── docs/
-│   ├── PIPELINE_AND_MATH.md             # End-to-end flowchart & mathematical derivations
-│   ├── GA3CE Project Progress Report.md # Detailed engineering progress report
-│   ├── implementation_notes.md          # Component & convention notes
-│   └── replication_specification.md     # Paper architecture specs
+│   ├── PIPELINE_AND_MATH.md             # End-to-end flowchart and math derivations
+│   ├── GA3CE Project Progress Report.md # Engineering progress log
+│   ├── implementation_notes.md          # Implementation notes
+│   └── replication_specification.md     # Paper architecture specifications
 ├── environment/
-│   ├── main.yml                         # Main PyTorch 2.6 + CUDA 12.4 env
-│   ├── metrabs.yml                      # TensorFlow 2.12 MeTRAbs env
-│   └── zoedepth.yml                     # PyTorch 1.13 ZoeDepth env
+│   ├── main.yml                         # Main PyTorch 2.6 + CUDA 12.4 environment
+│   ├── metrabs.yml                      # TensorFlow 2.12 MeTRAbs environment
+│   └── zoedepth.yml                     # PyTorch 1.13 ZoeDepth environment
 ├── ga3ce/
 │   ├── features/
-│   │   └── feature_builder.py           # Constructs E_subject (256D) & E_object (256D)
+│   │   └── feature_builder.py           # Constructs E_subject (256D) and E_object (256D)
 │   ├── models/
-│   │   ├── ga3ce_model.py               # Unified GA3CE end-to-end forward & inverse recovery
-│   │   ├── robust_view_estimator.py     # Anatomical 3D cranial view prior from keypoints
-│   │   └── view_estimator.py            # Wrapper for pretrained GAFA HBNet weights
+│   │   ├── ga3ce_model.py               # Unified GA3CE model and inverse gaze recovery
+│   │   ├── robust_view_estimator.py     # 3D cranial orientation prior from keypoints
+│   │   └── view_estimator.py            # Pretrained GAFA HBNet wrapper
 │   ├── positional_encoding/
 │   │   ├── d3_encoding.py               # Configurable D3 Fourier encoder
 │   │   └── exact_d3_encoding.py         # Paper-exact D3 dimensions (150D pose, 106D view, 256D obj)
 │   ├── tracking/
-│   │   ├── hybrid_tracker.py            # Close iris + far full-body hybrid 3D tracker
+│   │   ├── hybrid_tracker.py            # Hybrid close-iris + far-body tracker
 │   │   ├── accurate_tracker.py          # Iris-refined FaceMesh tracker
 │   │   ├── multi_person_tracker.py      # Multi-subject FaceMesh tracker
 │   │   ├── realtime_tracker.py          # Real-time MediaPipe Pose tracker
-│   │   └── temporal_filter.py           # Exponential Moving Average (EMA) anti-jitter filter
+│   │   └── temporal_filter.py           # EMA temporal smoother
 │   ├── transformer/
-│   │   └── gaze_transformer.py          # 3-layer Encoder, GazeBiasedCrossAttention Decoder, MLP head
+│   │   └── gaze_transformer.py          # 3-layer encoder, gaze-biased cross-attention decoder, MLP head
 │   └── visualization/
-│       └── gaze_renderer.py             # Pinhole 3D-to-2D gaze ray & distance badge renderer
+│       └── gaze_renderer.py             # Pinhole 3D-to-2D ray and distance overlay renderer
 ├── preprocessing/
 │   ├── backprojection/
-│   │   └── depth_backprojection.py      # Intrinsics validation & pixel-to-3D backprojection
+│   │   └── depth_backprojection.py      # Intrinsics validation and pixel-to-3D backprojection
 │   ├── depth/
-│   │   └── run_zoedepth.py              # ZoeDepth metric depth inference
+│   │   └── run_zoedepth.py              # ZoeDepth inference script
 │   └── pose/
-│       ├── pose_normalization.py        # Head centering, scale, and cyclotorsion R_cyclo
+│       ├── pose_normalization.py        # Head centering, scale, and R_cyclo calculation
 │       └── head_crop.py                 # 2D head bounding-box cropper from keypoints 24-29
 ├── scripts/
-│   ├── demo_webcam_ga3ce.py             # Real-time 30 FPS multi-person webcam application
-│   ├── run_metrabs.py                   # MeTRAbs pose inference
+│   ├── demo_webcam_ga3ce.py             # Real-time multi-person webcam application
+│   ├── run_metrabs.py                   # MeTRAbs inference script
 │   ├── visualize_metrabs.py             # Pose overlay visualization
 │   ├── run_object_segmentation.py       # MobileSAM region mask generator
-│   ├── extract_object_context.py        # Region-level depth statistics extractor
-│   ├── build_3d_context.py              # Camera-frame & subject-relative 3D object builder
-│   ├── validate_single_frame.py         # Integration & shape sanity validator
-│   ├── prepare_features.py              # Generates transformer-ready D3 tensors
-│   ├── run_inference_single_frame.py    # Executes full GA3CE forward pass on single frame
+│   ├── extract_object_context.py        # Region depth statistics extractor
+│   ├── build_3d_context.py              # Camera-frame and subject-relative 3D builder
+│   ├── validate_single_frame.py         # Integration and shape sanity validator
+│   ├── prepare_features.py              # D3 tensor preparation script
+│   ├── run_inference_single_frame.py    # Full single-frame forward inference
 │   ├── visualize_gaze_prediction.py     # Renders 3D gaze rays onto test image
-│   └── inspect_npz.py                   # CLI utility to inspect any .npz archive
-├── tests/                               # 9 automated unit & integration tests
-├── paper/                               # GA3CE CVPR 2025 paper & supplementary PDFs
-├── PROJECT_CONTEXT.md                   # Project specification & baseline metrics
+│   └── inspect_npz.py                   # CLI utility to inspect .npz archives
+├── tests/                               # 9 component and integration tests
+├── paper/                               # GA3CE CVPR 2025 paper and supplementary PDFs
+├── PROJECT_CONTEXT.md                   # Paper hyperparameters and baseline context
 └── README.md
 ```
 
 ---
 
-## 📊 8. Benchmarks & Baseline Reference
+## 8. Benchmarks and Baseline Comparison
 
 > [!WARNING]
-> Do not confuse published paper numbers or verified GAFA baseline numbers with untrained GA3CE weights. The table below clearly separates verified local measurements from published paper benchmarks.
+> Published paper results and verified baseline numbers are reported separately from this repository's current implementation state. Do not interpret architectural validation outputs as trained benchmark accuracy.
 
 | Method | Dataset | Setting | 3D MAE ↓ | Verification Status |
 |---|---|---|---:|---|
-| **GAFA Baseline** *(Pretrained)* | GAFA | Front / Back / All | `20.699°` / `23.212°` / **`21.690°`** | ✅ **Verified Locally** (RTX 4060 sibling baseline) |
-| **GA3CE** *(Published Paper)* | GAFA | Single-Frame (`SSD`) | **`19.9°`** | 📄 Published CVPR 2025 benchmark |
-| **GA3CE** *(Published Paper)* | GFIE | Single-Frame (`SD`) | **`11.1°`** *(12.3° w/ ZoeDepth)* | 📄 Published CVPR 2025 benchmark |
-| **GA3CE** *(Published Paper)* | CAD-120 | Cross-Dataset (`GFIE → CAD-120`) | **`25.2°`** *(15.8° w/ GFM)* | 📄 Published CVPR 2025 benchmark |
-| **Our GA3CE Replication** | Single-Frame + Webcam | End-to-End Inference & Live Demo | *Pending training* | ✅ **Architecture, Math, Tests & Live Demo Verified** |
+| **GAFA Baseline** *(Pretrained)* | GAFA | Front / Back / All | `20.699°` / `23.212°` / `21.690°` | Verified locally on RTX 4060 (`../dynamic-3d-gaze-from-afar`) |
+| **GA3CE** *(Published Paper)* | GAFA | Single-Frame (`SSD`) | `19.9°` | Published CVPR 2025 result |
+| **GA3CE** *(Published Paper)* | GFIE | Single-Frame (`SD`) | `11.1°` (`12.3°` w/ ZoeDepth) | Published CVPR 2025 result |
+| **GA3CE** *(Published Paper)* | CAD-120 | Cross-Dataset (`GFIE -> CAD-120`) | `25.2°` (`15.8°` w/ GFM) | Published CVPR 2025 result |
+| **This Repository** | Single Frame + Webcam | Inference & Real-Time Tracking | *Untrained* | Architecture, geometry, 9/9 unit tests, and live demo verified |
 
 ---
 
-## 🌍 9. Real-World Use Cases
+## 9. Use Cases
 
-- **Human-Robot Interaction (HRI):** Enabling service or collaborative robots to infer where a human across a room is looking without wearable eye-tracking glasses.
-- **Retail & Smart Environment Analytics:** Understanding customer visual attention toward shelves, displays, or exhibits from wide-angle room cameras.
-- **Assistive Technology & Smart Homes:** Hands-free attention-aware interfaces that detect which appliance, monitor, or person a user is focusing on.
-- **Social Scene & Sports Understanding:** Modeling joint attention and interpersonal gaze interactions (e.g., two people looking at each other or a shared object).
-- **Driver / Operator Monitoring:** Combining coarse head pose and iris deflection when lighting or seating distance varies.
-
----
-
-## 🔭 10. Further Improvements & Roadmap
-
-1. **Full Dataset Training Loop (`train.py`):**
-   - Implement PyTorch data loaders for **GFIE** (batch size `32`) and **GAFA** (batch size `64`) with angular error loss $\mathcal{L} = \arccos(g^T g_{\text{GT}})$, AdamW (`lr=0.0014`, `weight_decay=0.1`), 4-epoch warmup + cosine schedule over 20 epochs, and gradient clipping (`0.1`).
-2. **Formal Quantitative Evaluation (`eval.py`):**
-   - Compute 3D MAE and 2D MAE across the full GAFA and GFIE test splits to directly benchmark trained weights against the `21.690°` GAFA baseline and `19.9°` / `11.1°` published GA3CE targets.
-3. **Real-Time Keyframe Object Caching in Webcam Mode:**
-   - Run `MobileSAM` + `ZoeDepth` asynchronously on periodic keyframes (e.g., every 15–30 frames) so the live demo uses real segmented 3D scene objects instead of synthetic radial spatial anchors while preserving 30 FPS smoothness.
-4. **Known Camera Calibration:**
-   - Replace the default pinhole intrinsics estimate ($f = \max(H, W)$) with checkerboard-calibrated webcam intrinsics `K` and dataset ground-truth camera matrices.
-5. **Semantic Object Features (Future Extension noted in Paper Sec. 3.1):**
-   - Fuse category-agnostic visual embeddings (such as **CLIP** features) alongside 3D geometric $D^3$ coordinates so the transformer distinguishes *what* an object is, not only *where* it sits.
+- **Human-Robot Interaction (HRI):** Estimating human visual attention across a room without wearable eye-tracking hardware.
+- **Retail and Spatial Analytics:** Analyzing where shoppers or visitors look relative to shelves, displays, and physical objects from wide-angle cameras.
+- **Assistive Interfaces:** Hands-free attention-aware systems for smart rooms and multi-display setups.
+- **Social Interaction Analysis:** Detecting mutual or joint attention between multiple people in unconstrained scenes.
+- **Driver and Operator Monitoring:** Combining coarse head orientation and eye deflection across varying seating distances and angles.
 
 ---
 
-<div align="center">
+## 10. Limitations and Further Improvements
 
-**Built & Verified on Windows 11 • NVIDIA RTX 4060 Laptop GPU • PyTorch 2.6 + CUDA 12.4**
+1. **Dataset Training Pipeline (`train.py`):**
+   - Implement PyTorch dataloaders for **GFIE** (batch size `32`, max `168` objects) and **GAFA** (batch size `64`, max `278` objects) using angular loss $\mathcal{L} = \arccos(g^T g_{\text{GT}})$, AdamW (`lr = 0.0014`, `weight_decay = 0.1`), 4-epoch warmup with cosine decay over 20 epochs, and gradient clipping (`0.1`).
+2. **Quantitative Evaluation (`eval.py`):**
+   - Evaluate trained GA3CE checkpoints on the GAFA and GFIE test splits to measure 3D and 2D MAE directly against the `21.690°` GAFA baseline and published `19.9°` / `11.1°` targets.
+3. **Asynchronous Object Caching in Webcam Mode:**
+   - Run `MobileSAM` and `ZoeDepth` on periodic keyframes in a background worker thread so live webcam inference attends to real 3D scene objects instead of synthetic radial anchors.
+4. **Camera Calibration:**
+   - Replace the default pinhole approximation ($f = \max(H, W)$) in [`scripts/build_3d_context.py`](scripts/build_3d_context.py) and [`scripts/demo_webcam_ga3ce.py`](scripts/demo_webcam_ga3ce.py) with checkerboard-calibrated webcam intrinsics and dataset-provided camera matrices.
+5. **Semantic Object Features (Paper Section 3.1):**
+   - Concatenate visual-semantic embeddings (e.g., CLIP features) with 3D geometric $D^3$ embeddings so the transformer accounts for object identity alongside 3D position.
 
-*Replication of Kawana et al., "GA3CE: Unconstrained 3D Gaze Estimation with Gaze-Aware 3D Context Encoding", CVPR 2025.*
+---
 
-</div>
+## References
+
+- Kawana, Y., et al. *GA3CE: Unconstrained 3D Gaze Estimation with Gaze-Aware 3D Context Encoding.* CVPR 2025.
+- Nonaka, S., Nobuhara, S., & Nishino, K. *Dynamic 3D Gaze from Afar: Deep Gaze Estimation from Temporal Eye-Head-Body Coordination.* CVPR 2022.
+- Sarandi, I., et al. *MeTRAbs: Metric-Scale Truncation-Robust Heatmaps for Absolute 3D Human Pose Estimation.* IEEE TBIOM 2021.
+- Bhat, S. F., et al. *ZoeDepth: Zero-shot Transfer by Combining Relative and Metric Depth.* arXiv 2023.
+- Zhang, C., et al. *Faster Segment Anything: Towards Lightweight SAM for Mobile Applications (MobileSAM).* arXiv 2023.
