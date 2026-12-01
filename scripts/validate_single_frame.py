@@ -204,6 +204,8 @@ def main():
         valid_pixels = data["valid_pixels"].astype(np.int32)
         context_boxes = data["boxes_xywh"].astype(np.float32)
         context_areas = data["areas"].astype(np.int32)
+        positions_3d_cam = data["positions_3d_cam"].astype(np.float32) if "positions_3d_cam" in data else None
+        positions_3d_relative = data["positions_3d_relative"].astype(np.float32) if "positions_3d_relative" in data else None
 
     number_of_regions = len(region_ids)
 
@@ -245,6 +247,12 @@ def main():
     print("Valid regions:", number_of_regions)
     print("Representative pixels:", pixels_xy.shape)
     print("Median depths:", median_depths.shape)
+    if positions_3d_cam is not None:
+        require_finite("Positions 3D (cam)", positions_3d_cam)
+        print("Positions 3D (cam):", positions_3d_cam.shape)
+    if positions_3d_relative is not None:
+        require_finite("Positions 3D (relative)", positions_3d_relative)
+        print("Positions 3D (relative):", positions_3d_relative.shape)
 
     # --------------------------------------------------
     # 7. Save validated intermediate inputs
@@ -252,19 +260,27 @@ def main():
 
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
+    save_dict = {
+        "normalized_poses": normalized_poses,
+        "poses2d": poses2d,
+        "boxes": boxes,
+        "t_poses": t_poses,
+        "scales": scales,
+        "region_ids": region_ids,
+        "pixels_xy": pixels_xy,
+        "median_depths": median_depths,
+        "valid_pixels": valid_pixels,
+        "context_boxes_xywh": context_boxes,
+        "context_areas": context_areas,
+    }
+    if positions_3d_cam is not None:
+        save_dict["positions_3d_cam"] = positions_3d_cam
+    if positions_3d_relative is not None:
+        save_dict["positions_3d_relative"] = positions_3d_relative
+
     np.savez_compressed(
         OUTPUT_PATH,
-        normalized_poses=normalized_poses,
-        poses2d=poses2d,
-        boxes=boxes,
-        t_poses=t_poses,
-        scales=scales,
-        region_ids=region_ids,
-        pixels_xy=pixels_xy,
-        median_depths=median_depths,
-        valid_pixels=valid_pixels,
-        context_boxes_xywh=context_boxes,
-        context_areas=context_areas,
+        **save_dict,
     )
 
     print("\n[7] Integration result")
